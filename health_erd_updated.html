@@ -1,0 +1,169 @@
+<div id="erd" style="padding: 0.5rem 0;"></div>
+<script type="module">
+import mermaid from 'https://esm.sh/mermaid@11/dist/mermaid.esm.min.mjs';
+const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+await document.fonts.ready;
+mermaid.initialize({
+  startOnLoad: false,
+  theme: 'base',
+  fontFamily: '"Anthropic Sans", sans-serif',
+  themeVariables: {
+    darkMode: dark,
+    fontSize: '13px',
+    fontFamily: '"Anthropic Sans", sans-serif',
+    lineColor: dark ? '#9c9a92' : '#534AB7',
+    textColor: dark ? '#c2c0b6' : '#3d3d3a',
+    primaryColor: dark ? '#3C3489' : '#EEEDFE',
+    primaryBorderColor: dark ? '#AFA9EC' : '#534AB7',
+    primaryTextColor: dark ? '#CECBF6' : '#26215C',
+    secondaryColor: dark ? '#085041' : '#E1F5EE',
+    secondaryBorderColor: dark ? '#5DCAA5' : '#0F6E56',
+    secondaryTextColor: dark ? '#9FE1CB' : '#04342C',
+    tertiaryColor: dark ? '#3C3489' : '#FAEEDA',
+    tertiaryBorderColor: dark ? '#7F77DD' : '#BA7517',
+    tertiaryTextColor: dark ? '#CECBF6' : '#412402',
+    edgeLabelBackground: dark ? '#2C2C2A' : '#F1EFE8',
+    attributeBackgroundColorOdd: dark ? '#26215C' : '#EEEDFE',
+    attributeBackgroundColorEven: dark ? '#1a1840' : '#f5f4fe',
+  },
+});
+
+const diagram = `erDiagram
+  PERSON {
+    int person_id PK
+    string full_name
+    int age
+    string gender
+    float height_cm
+    float weight_kg
+    text medical_history
+  }
+  VITAL_SIGNS {
+    int vital_id PK
+    int person_id FK
+    float body_temp_c
+    int heart_rate_bpm
+    int bp_systolic
+    int bp_diastolic
+    float respiratory_rate
+    datetime recorded_at
+  }
+  PHYSICAL_HEALTH {
+    int phys_id PK
+    int person_id FK
+    float bmi
+    string fitness_level
+    string skin_condition
+    string hair_condition
+    boolean balanced_diet
+    string posture_rating
+    string vision_status
+    string hearing_status
+    date assessed_on
+  }
+  NUTRITION {
+    int nutrition_id PK
+    int person_id FK
+    text daily_food_intake
+    boolean balanced_diet
+    float water_intake_L
+    string eating_habits
+    date logged_on
+  }
+  PHYSICAL_ACTIVITY {
+    int activity_id PK
+    int person_id FK
+    int frequency_per_week
+    string activity_type
+    int duration_minutes
+    date logged_on
+  }
+  MENTAL_HEALTH {
+    int mental_id PK
+    int person_id FK
+    string stress_level
+    string mood
+    string emotional_stability
+    float sleep_hours
+    string sleep_quality
+    date logged_on
+  }
+  HYGIENE_LIFESTYLE {
+    int hygiene_id PK
+    int person_id FK
+    string cleanliness_rating
+    boolean handwashing_habit
+    boolean oral_hygiene
+    string sleep_routine
+    date logged_on
+  }
+  SUBSTANCE_USE {
+    int substance_id PK
+    int person_id FK
+    boolean smoking
+    string smoking_frequency
+    boolean alcohol_use
+    string alcohol_frequency
+    boolean drug_use
+    string drug_details
+    date logged_on
+  }
+  MEDICAL_CARE {
+    int care_id PK
+    int person_id FK
+    string vaccination_status
+    date last_checkup
+    date next_checkup
+  }
+  MEDICATION {
+    int med_id PK
+    string name
+    string dosage
+    string frequency
+  }
+  PERSON_MEDICATION {
+    int person_id FK
+    int med_id FK
+    date start_date
+    date end_date
+  }
+
+  PERSON ||--o{ VITAL_SIGNS : "records"
+  PERSON ||--o{ PHYSICAL_HEALTH : "assessed in"
+  PERSON ||--o{ NUTRITION : "logs"
+  PERSON ||--o{ PHYSICAL_ACTIVITY : "logs"
+  PERSON ||--o{ MENTAL_HEALTH : "logs"
+  PERSON ||--o{ HYGIENE_LIFESTYLE : "logs"
+  PERSON ||--o{ SUBSTANCE_USE : "discloses"
+  PERSON ||--o{ MEDICAL_CARE : "has"
+  PERSON ||--o{ PERSON_MEDICATION : "takes"
+  MEDICATION ||--o{ PERSON_MEDICATION : "prescribed via"
+`;
+
+const { svg } = await mermaid.render('erd-svg', diagram);
+document.getElementById('erd').innerHTML = svg;
+
+document.querySelectorAll('#erd svg .node').forEach(node => {
+  const firstPath = node.querySelector('path[d]');
+  if (!firstPath) return;
+  const d = firstPath.getAttribute('d');
+  const nums = d.match(/-?[\d.]+/g)?.map(Number);
+  if (!nums || nums.length < 8) return;
+  const xs = [nums[0], nums[2], nums[4], nums[6]];
+  const ys = [nums[1], nums[3], nums[5], nums[7]];
+  const x = Math.min(...xs), y = Math.min(...ys);
+  const w = Math.max(...xs) - x, h = Math.max(...ys) - y;
+  const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  rect.setAttribute('x', x); rect.setAttribute('y', y);
+  rect.setAttribute('width', w); rect.setAttribute('height', h);
+  rect.setAttribute('rx', '8');
+  for (const a of ['fill', 'stroke', 'stroke-width', 'class', 'style']) {
+    if (firstPath.hasAttribute(a)) rect.setAttribute(a, firstPath.getAttribute(a));
+  }
+  firstPath.replaceWith(rect);
+});
+
+document.querySelectorAll('#erd svg .row-rect-odd path, #erd svg .row-rect-even path').forEach(p => {
+  p.setAttribute('stroke', 'none');
+});
+</script>
